@@ -1,0 +1,23 @@
+diff --git a/loader/wine.inf.in b/loader/wine.inf.in
+--- a/loader/wine.inf.in
++++ b/loader/wine.inf.in
+@@ -69,5 +69,6 @@
+     OLE,\
+     Printing,\
++    CustomOverrides,\
+     Services, \
+     SessionMgr,\
+     ThemeManager
+@@ -1359,3 +1359,12 @@
+ NlsFiles  = 11
+ SortFiles = 10,globalization\sorting
+ WinmdFiles = 11,winmetadata
++
++[CustomOverrides]
++HKCU,Software\Wine\DllOverrides,"ddraw",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"winhttp",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"winmm",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"version",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"dinput8",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"dinput",0x2,"native,builtin"
++HKCU,Software\Wine\DllOverrides,"dsound",0x2,"native,builtin"

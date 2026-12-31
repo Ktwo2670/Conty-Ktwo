@@ -104,6 +104,8 @@ build_wine_tkg () {
 	git -C "${tkg_dir}" fetch --depth=1 origin d4866e76f4ad2057199c09e63548b84b65381a84 || return 1
 	git -C "${tkg_dir}" checkout --detach FETCH_HEAD || return 1
 	cd "${tkg_dir}"/wine-tkg-git || return 1
+	cp /home/aur/.config/frogminer/wine-tkg-userpatches/add-custom-overrides.mypatch wine-tkg-userpatches/ || return 1
+	cp /home/aur/.config/frogminer/wine-tkg-userpatches/disable-winedebug-by-default.mypatch wine-tkg-userpatches/ || return 1
 
 	makepkg --noconfirm --syncdeps --rmdeps --install
 }
@@ -263,8 +265,11 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" >> "${bootstrap}"/etc/sudoers
 
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer
+	mkdir -p "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches
 	if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
-		! run_in_chroot chown aur:aur /home/aur/.config /home/aur/.config/frogminer /home/aur/.config/frogminer/wine-tkg.cfg; then
+		! cp "${script_dir}"/wine-tkg-userpatches/add-custom-overrides.mypatch "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
+		! cp "${script_dir}"/wine-tkg-userpatches/disable-winedebug-by-default.mypatch "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
+		! run_in_chroot chown aur:aur /home/aur/.config /home/aur/.config/frogminer /home/aur/.config/frogminer/wine-tkg.cfg /home/aur/.config/frogminer/wine-tkg-userpatches /home/aur/.config/frogminer/wine-tkg-userpatches/add-custom-overrides.mypatch /home/aur/.config/frogminer/wine-tkg-userpatches/disable-winedebug-by-default.mypatch; then
 		echo "Failed to configure Wine TKG build"
 		unmount_chroot
 		exit 1
