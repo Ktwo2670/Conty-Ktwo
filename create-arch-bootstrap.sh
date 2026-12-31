@@ -184,12 +184,6 @@ fi
 sed 's/#DisableSandboxSyscalls/#DisableSandboxSyscalls\nDisableSandbox/' "${bootstrap}"/etc/pacman.conf > _
 mv -f _ "${bootstrap}"/etc/pacman.conf
 
-{
-	echo
-	echo "[multilib]"
-	echo "Include = /etc/pacman.d/mirrorlist"
-} >> "${bootstrap}"/etc/pacman.conf
-
 run_in_chroot pacman-key --init
 run_in_chroot pacman-key --populate archlinux
 
@@ -228,11 +222,7 @@ run_in_chroot pacman -Su --noconfirm
 
 if [ -n "$ENABLE_ALHP_REPO" ]; then
 	run_in_chroot pacman --noconfirm --needed -S alhp-keyring alhp-mirrorlist
-	sed "s/#\[multilib\]/#/" "${bootstrap}"/etc/pacman.conf > _
-	mv -f _ "${bootstrap}"/etc/pacman.conf
 	sed "s/\[core\]/\[core-x86-64-v${ALHP_FEATURE_LEVEL}\]\nInclude = \/etc\/pacman.d\/alhp-mirrorlist\n\n\[extra-x86-64-v${ALHP_FEATURE_LEVEL}\]\nInclude = \/etc\/pacman.d\/alhp-mirrorlist\n\n\[core\]/" "${bootstrap}"/etc/pacman.conf > _
-	mv -f _ "${bootstrap}"/etc/pacman.conf
-	sed "s/\[multilib\]/\[multilib-x86-64-v${ALHP_FEATURE_LEVEL}\]\nInclude = \/etc\/pacman.d\/alhp-mirrorlist\n\n\[multilib\]/" "${bootstrap}"/etc/pacman.conf > _
 	mv -f _ "${bootstrap}"/etc/pacman.conf
 	run_in_chroot pacman -Syu --noconfirm
 fi
@@ -260,6 +250,16 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	run_in_chroot useradd -m -G wheel aur
 	echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" >> "${bootstrap}"/etc/sudoers
 
+	if [[ " ${AUR_PACKAGES[*]} " == *" wine-tkg-git "* ]]; then
+		mkdir -p "${bootstrap}"/home/aur/.config/frogminer
+		if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
+			! run_in_chroot chown aur:aur /home/aur/.config /home/aur/.config/frogminer /home/aur/.config/frogminer/wine-tkg.cfg; then
+			echo "Failed to configure Wine TKG build"
+			unmount_chroot
+			exit 1
+		fi
+	fi
+
 	for p in "${AUR_PACKAGES[@]}"; do
 		aur_pkgs="${aur_pkgs} aur/${p}"
 	done
@@ -271,6 +271,12 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	rm -rf "${bootstrap}"/home/aur
 fi
 
+if [[ " ${AUR_PACKAGES[*]} " == *" wine-tkg-git "* ]] && ! run_in_chroot wine --version; then
+	echo "Wine TKG did not install or could not start"
+	unmount_chroot
+	exit 1
+fi
+
 run_in_chroot pacman -Rdd --noconfirm linux mkinitcpio mkinitcpio-busybox
 
 run_in_chroot locale-gen
@@ -279,6 +285,19 @@ echo "Generating package info, please wait..."
 
 # Generate a list of installed packages
 run_in_chroot pacman -Q > "${bootstrap}"/pkglist.x86_64.txt
+
+if grep -qE '^lib32-' "${bootstrap}"/pkglist.x86_64.txt; then
+	echo "Pure64 build contains installed lib32 packages:"
+	grep -E '^lib32-' "${bootstrap}"/pkglist.x86_64.txt
+	unmount_chroot
+	exit 1
+fi
+
+if grep -qE '^[[:space:]]*\[multilib(-x86-64-v[0-9]+)?\]' "${bootstrap}"/etc/pacman.conf; then
+	echo "Pure64 build has an active multilib repository"
+	unmount_chroot
+	exit 1
+fi
 
 # Generate a list of licenses of installed packages
 export -f generate_pkg_licenses_file
