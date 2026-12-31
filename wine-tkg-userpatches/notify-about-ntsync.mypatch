@@ -1,0 +1,12 @@
+--- a/server/inproc_sync.c
++++ b/server/inproc_sync.c
+@@ -50,3 +50,8 @@
+     static int fd = -2;
+-    if (fd == -2) fd = open( "/dev/ntsync", O_CLOEXEC | O_RDONLY );
++    if (fd == -2) {
++        fd = open( "/dev/ntsync", O_CLOEXEC | O_RDONLY );
++        if ( fd >= 0 ) {
++            fprintf( stderr, "wineserver: NTSync up and running!\n" );
++        }
++    }
+     return fd;

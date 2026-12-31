@@ -21,7 +21,7 @@ PACKAGES=(
 	gstreamer gst-plugins-base gst-plugins-base-libs
 	gst-plugins-good gst-plugins-bad gst-plugins-bad-libs
 	gst-plugins-ugly gst-libav gst-python gst-devtools
-	gst-devtools-libs gst-editing-services gst-rtsp-server
+	gst-devtools-libs gst-rtsp-server
 	gstreamer-docs gst-webrtc-signalling-server gst-plugin-pipewire
 	gst-plugin-va gst-plugin-qsv gst-plugin-msdk gst-plugin-hip
 	gst-plugin-wpe2 gst-plugin-gtk gst-plugin-gtk4 gst-plugin-qmlgl
@@ -72,7 +72,7 @@ PACKAGES=(
 	libretro-parallel-n64 libretro-picodrive libretro-ppsspp
 	libretro-yabause lsfg-vk-git
 	# extra
-	nano ttf-dejavu ttf-liberation mpv pcmanfm lutris
+	nano ttf-dejavu ttf-liberation mpv pcmanfm lutris zenity
 	btop speedcrunch gpicview openbox xdg-utils
 	yt-dlp minizip gnome-themes-extra
 	ffmpegthumbnailer tmux libisoburn libxi fastfetch xapp

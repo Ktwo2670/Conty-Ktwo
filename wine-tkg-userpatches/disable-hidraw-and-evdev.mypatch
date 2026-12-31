@@ -1,0 +1,6 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -735 +734,0 @@
+-	dev/evdev/input.h \
+@@ -744 +742,0 @@
+-	linux/hidraw.h \
