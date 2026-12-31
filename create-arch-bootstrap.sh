@@ -96,6 +96,18 @@ install_aur_packages () {
 	done
 }
 
+build_wine_tkg () {
+	local tkg_dir=/home/aur/wine-tkg
+
+	git init "${tkg_dir}" || return 1
+	git -C "${tkg_dir}" remote add origin https://github.com/Frogging-Family/wine-tkg-git.git || return 1
+	git -C "${tkg_dir}" fetch --depth=1 origin d4866e76f4ad2057199c09e63548b84b65381a84 || return 1
+	git -C "${tkg_dir}" checkout --detach FETCH_HEAD || return 1
+	cd "${tkg_dir}"/wine-tkg-git || return 1
+
+	makepkg --noconfirm --syncdeps --rmdeps --install
+}
+
 generate_pkg_licenses_file () {
 	pacman -Qi | grep -E '^Name|Licenses' |  cut -d ":" -f 2 | paste -d ' ' - - > /pkglicenses.txt
 }
@@ -250,14 +262,12 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	run_in_chroot useradd -m -G wheel aur
 	echo "%wheel ALL=(ALL:ALL) NOPASSWD: ALL" >> "${bootstrap}"/etc/sudoers
 
-	if [[ " ${AUR_PACKAGES[*]} " == *" wine-tkg-git "* ]]; then
-		mkdir -p "${bootstrap}"/home/aur/.config/frogminer
-		if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
-			! run_in_chroot chown aur:aur /home/aur/.config /home/aur/.config/frogminer /home/aur/.config/frogminer/wine-tkg.cfg; then
-			echo "Failed to configure Wine TKG build"
-			unmount_chroot
-			exit 1
-		fi
+	mkdir -p "${bootstrap}"/home/aur/.config/frogminer
+	if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
+		! run_in_chroot chown aur:aur /home/aur/.config /home/aur/.config/frogminer /home/aur/.config/frogminer/wine-tkg.cfg; then
+		echo "Failed to configure Wine TKG build"
+		unmount_chroot
+		exit 1
 	fi
 
 	for p in "${AUR_PACKAGES[@]}"; do
@@ -267,11 +277,21 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 
 	export -f install_aur_packages
 	CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c install_aur_packages
-	mv "${bootstrap}"/home/aur/bad_aur_pkglist.txt "${bootstrap}"/opt
+
+	export -f build_wine_tkg
+	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_wine_tkg; then
+		echo "Wine TKG build or installation failed"
+		unmount_chroot
+		exit 1
+	fi
+
+	if [ -f "${bootstrap}"/home/aur/bad_aur_pkglist.txt ]; then
+		mv "${bootstrap}"/home/aur/bad_aur_pkglist.txt "${bootstrap}"/opt
+	fi
 	rm -rf "${bootstrap}"/home/aur
 fi
 
-if [[ " ${AUR_PACKAGES[*]} " == *" wine-tkg-git "* ]] && ! run_in_chroot wine --version; then
+if ! run_in_chroot wine --version; then
 	echo "Wine TKG did not install or could not start"
 	unmount_chroot
 	exit 1
