@@ -107,10 +107,6 @@ PACKAGES=(
 # If you want to install AUR packages, specify them in this variable
 AUR_PACKAGES=(
     gtk2-ng-git onlyoffice-bin
-    lib32-gstreamer lib32-gst-plugins-base-libs
-    lib32-gst-plugins-base lib32-gst-plugins-good
-    lib32-gst-plugins-bad-libs lib32-gst-plugins-bad
-    lib32-gst-plugins-ugly lib32-gst-libav
     lib32-gtk2
 )
 
