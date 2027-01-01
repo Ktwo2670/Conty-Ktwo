@@ -46,7 +46,7 @@ PACKAGES=(
 	gst-plugin-deepgram gst-plugin-demucs gst-plugin-icecast gst-plugin-isobmff gst-plugin-rsanalytics
 	gst-plugin-rsaudioparsers gst-plugin-textaccumulate gst-plugin-whisper
 	# wine
-	samba lib32-gettext lib32-libpcap
+	samba
 	freetype2 libxft
 	lib32-freetype2 lib32-libxft lib32-fontconfig
 	flex fluidsynth ibus
