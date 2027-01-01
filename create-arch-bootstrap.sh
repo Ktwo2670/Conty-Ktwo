@@ -226,6 +226,16 @@ fi
 	echo "Include = /etc/pacman.d/chaotic-mirrorlist"
 } >> "${bootstrap}"/etc/pacman.conf
 
+# Enable multilib for the 32-bit Wine TKG build.
+sed -i '/^#\[multilib\]$/,/^#Include = \/etc\/pacman.d\/mirrorlist$/ s/^#//' "${bootstrap}"/etc/pacman.conf
+if ! grep -qE '^\[multilib\]$' "${bootstrap}"/etc/pacman.conf; then
+	{
+		echo
+		echo "[multilib]"
+		echo "Include = /etc/pacman.d/mirrorlist"
+	} >> "${bootstrap}"/etc/pacman.conf
+fi
+
 # Do not install unneeded files (man pages and Nvidia firmwares)
 sed 's/#NoExtract   =/NoExtract   = usr\/lib\/firmware\/nvidia\/\* usr\/share\/man\/\*/' "${bootstrap}"/etc/pacman.conf > _
 mv -f _ "${bootstrap}"/etc/pacman.conf
@@ -309,15 +319,14 @@ echo "Generating package info, please wait..."
 # Generate a list of installed packages
 run_in_chroot pacman -Q > "${bootstrap}"/pkglist.x86_64.txt
 
-if grep -qE '^lib32-' "${bootstrap}"/pkglist.x86_64.txt; then
-	echo "Pure64 build contains installed lib32 packages:"
-	grep -E '^lib32-' "${bootstrap}"/pkglist.x86_64.txt
+if ! grep -qE '^lib32-' "${bootstrap}"/pkglist.x86_64.txt; then
+	echo "Wmultilib build contains no installed lib32 packages"
 	unmount_chroot
 	exit 1
 fi
 
-if grep -qE '^[[:space:]]*\[multilib(-x86-64-v[0-9]+)?\]' "${bootstrap}"/etc/pacman.conf; then
-	echo "Pure64 build has an active multilib repository"
+if ! grep -qE '^[[:space:]]*\[multilib(-x86-64-v[0-9]+)?\]' "${bootstrap}"/etc/pacman.conf; then
+	echo "Wmultilib build has no active multilib repository"
 	unmount_chroot
 	exit 1
 fi

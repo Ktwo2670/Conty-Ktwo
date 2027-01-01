@@ -15,13 +15,17 @@ PACKAGES=(
 	mesa vulkan-radeon
 	vulkan-intel vulkan-swrast
 	vulkan-icd-loader vulkan-mesa-layers
-	libva-intel-driver
+	lib32-mesa lib32-vulkan-radeon lib32-vulkan-intel
+	lib32-vulkan-icd-loader lib32-vulkan-mesa-layers
+	lib32-vulkan-swrast
+	libva-intel-driver lib32-libva-intel-driver
 	intel-media-driver mesa-utils vulkan-tools libva-utils
 	# gstreamer
 	gstreamer gst-plugins-base gst-plugins-base-libs
 	gst-plugins-good gst-plugins-bad gst-plugins-bad-libs
 	gst-plugins-ugly gst-libav gst-python gst-devtools
 	gst-devtools-libs gst-rtsp-server
+	# Arch multilib currently has no 32-bit GStreamer packages.
 	gstreamer-docs gst-webrtc-signalling-server gst-plugin-pipewire
 	gst-plugin-va gst-plugin-qsv gst-plugin-msdk gst-plugin-hip
 	gst-plugin-wpe2 gst-plugin-gtk gst-plugin-gtk4 gst-plugin-qmlgl
@@ -43,29 +47,51 @@ PACKAGES=(
 	gst-plugin-rsaudioparsers gst-plugin-textaccumulate gst-plugin-whisper
 	# wine
 	freetype2 libxft
+	lib32-freetype2 lib32-libxft lib32-fontconfig
 	flex fluidsynth ibus
 	libxrandr xorg-xrandr libldap
+	lib32-libxrandr lib32-libldap
 	mpg123 libxcomposite
+	lib32-libxcomposite
 	libxi libxinerama libxss libxrender
+	lib32-libxi lib32-libxinerama lib32-libxss lib32-libxrender
 	libxslt openal gcc-libs libxext libxfixes
+	lib32-gcc-libs
+	lib32-libxext lib32-libxfixes
 	glibc libx11 libxcursor
+	lib32-glibc lib32-libx11 lib32-libxcursor
 	libxau libxcb libxdmcp
+	lib32-libxau lib32-libxcb lib32-libxdmcp
+	libxdamage libxxf86vm libxkbcommon
+	lib32-libxdamage lib32-libxxf86vm lib32-libxkbcommon
+	lib32-libxkbcommon-x11 lib32-wayland
 	krb5 libpulse alsa-plugins
-	giflib vpl-gpu-rt
+	lib32-krb5 lib32-libpulse lib32-alsa-plugins
+	alsa-lib pipewire
+	lib32-alsa-lib lib32-pipewire lib32-pipewire-jack
+	vpl-gpu-rt
 	libpng v4l-utils ocl-icd
+	lib32-libpng lib32-ocl-icd
 	libpng avisynthplus frei0r-plugins intel-media-sdk ladspa
 	libgpg-error libjpeg-turbo
+	lib32-libjpeg-turbo
 	libgcrypt ncurses ocl-icd
+	lib32-libgcrypt lib32-ncurses lib32-gnutls lib32-glu
+	lib32-lcms2 lib32-libxml2 lib32-libogg lib32-libvorbis
 	libxcrypt-compat libva sqlite
+	lib32-libva lib32-sqlite
 	gtk3 vulkan-icd-loader
-	sdl2-compat sdl3 libgphoto2
-	libnm libcanberra
+	lib32-gtk3
+	sdl2-compat sdl3 lib32-sdl3
+	libnm
+	lib32-libnm
 	cabextract wget gamemode mangohud
 	# development
 	base-devel git
 	# gaming
 	python-protobuf pango cairo at-spi2-core
 	glib2 libxtst
+	lib32-glib2 lib32-libxtst lib32-pango lib32-cairo
 	retroarch retroarch-assets-ozone libretro-beetle-psx-hw
 	libretro-blastem libretro-bsnes libretro-dolphin
 	libretro-gambatte libretro-melonds libretro-mgba libretro-nestopia
