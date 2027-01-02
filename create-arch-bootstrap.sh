@@ -77,7 +77,7 @@ install_aur_packages () {
 	cd /home/aur
 
 	local aalib_pkgbuild=/home/aur/lib32-aalib/PKGBUILD
-	local gpm_compat='sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${srcdir}"/aalib-*/src/aacurkbd.c && ! grep -Fq "Gpm_Wgetch(stdscr)" "${srcdir}"/aalib-*/src/aacurkbd.c || return 1'
+	local gpm_compat='local aalib_src=$(find "${srcdir}" -type f -name aacurkbd.c -print -quit) && [[ -n "${aalib_src}" ]] && sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${aalib_src}" && ! grep -Fq "Gpm_Wgetch(stdscr)" "${aalib_src}" || return 1'
 
 	export RUSTUP_HOME=/home/aur/.rustup
 	export CARGO_HOME=/home/aur/.cargo
@@ -109,7 +109,7 @@ install_aur_packages () {
 		return 1
 	fi
 	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
-		sed -i '/^[[:space:]]*autoreconf -fi[[:space:]]*$/i\  sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${srcdir}"/aalib-*/src/aacurkbd.c && ! grep -Fq "Gpm_Wgetch(stdscr)" "${srcdir}"/aalib-*/src/aacurkbd.c || return 1' \
+		sed -i '/^[[:space:]]*build[[:space:]]*()[[:space:]]*{[[:space:]]*$/a\  local aalib_src=$(find "${srcdir}" -type f -name aacurkbd.c -print -quit) \&\& [[ -n "${aalib_src}" ]] \&\& sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${aalib_src}" \&\& ! grep -Fq "Gpm_Wgetch(stdscr)" "${aalib_src}" || return 1' \
 			"${aalib_pkgbuild}" || return 1
 	fi
 	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
