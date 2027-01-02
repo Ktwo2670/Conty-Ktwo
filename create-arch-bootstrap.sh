@@ -319,6 +319,7 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aalinuxkbd-gcc-fixes.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aaxkbd-xutil.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aacurses-getmax.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
+		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aalib-stdlib.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-openal/PKGBUILD "${bootstrap}"/home/aur/lib32-openal/ ||
 		! run_in_chroot chown -R aur:aur /home/aur/.config/frogminer; then
 		echo "Failed to configure Wine TKG build"

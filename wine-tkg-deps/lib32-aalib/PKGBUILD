@@ -4,7 +4,7 @@
 _pkgname=aalib
 pkgname=lib32-${_pkgname}
 pkgver=1.4rc5
-pkgrel=9
+pkgrel=10
 pkgdesc="A portable ASCII art graphic library (32 bit)"
 arch=('x86_64')
 url="http://aa-project.sourceforge.net/aalib/"
@@ -15,12 +15,14 @@ source=("https://downloads.sourceforge.net/sourceforge/aa-project/${_pkgname}-${
         'aclocal-fixes.patch'
         'aalinuxkbd-gcc-fixes.patch'
         'aaxkbd-xutil.patch'
-        'aacurses-getmax.patch')
+        'aacurses-getmax.patch'
+        'aalib-stdlib.patch')
 sha512sums=('3e4506eccce3b81ccbbb79a4a1b90abd39e2259e6043fde90f70b9ca279bd4c37758a047167267b97c4ec92f64fb17c7c8f548114f0d0c6e78ddb9463b5f1299'
             'aa98b2226c2dd15c13561b28b5558ed459e9065c2339222df7c3002ea17a9b81711e6ff4f59d66ad817d96461dd8b5411c87b049306c875f295fdb8d0c9425c7'
             'cb40825883d5e4265a2065d28a74d35899ad787f484c5995f7c175c6841f7462779de37a2eb6261106118367dce017ec5eb887e5607d8954d296d2fc18ee7855'
             '687db98f90fa730a66d2ea87d18753d99ce8cbbfda4d6808f3a5e9b613393d12a5b435094f43ff43c47933f07d9bf9187ec8527a8d3976a88238d1f8c846f1b9'
-            '75cd24ffa7b66f662a97e98f2e9ab2edc2aba1fff50aa8b063def1c8738c9aaf81cfc0155fa5e6a1762c554e16e6b6829b51a6def89021462f2ddc16673b2238')
+            '75cd24ffa7b66f662a97e98f2e9ab2edc2aba1fff50aa8b063def1c8738c9aaf81cfc0155fa5e6a1762c554e16e6b6829b51a6def89021462f2ddc16673b2238'
+            'df7bf1d6fd0c07f0ab347a42c0b5d5df3b59a0e2a679cbedbe3954686da23c994f7df71f88bd0749a9693d50a0d8583c8f376f28622f5974e8373a2868293fe6')
 
 prepare() {
 	cd "${_pkgname}-1.4.0"
@@ -28,6 +30,7 @@ prepare() {
 	patch -p1 -i "${srcdir}/aalinuxkbd-gcc-fixes.patch"
 	patch -p1 -i "${srcdir}/aaxkbd-xutil.patch"
 	patch -p1 -i "${srcdir}/aacurses-getmax.patch"
+	patch -p1 -i "${srcdir}/aalib-stdlib.patch"
 
 	if ! grep -Fq 'Gpm_Wgetch(stdscr)' src/aacurkbd.c; then
 		echo "Expected outdated Gpm_Wgetch call was not found"
