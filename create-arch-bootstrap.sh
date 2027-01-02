@@ -76,6 +76,22 @@ install_packages () {
 install_aur_packages () {
 	cd /home/aur
 
+	export RUSTUP_HOME=/home/aur/.rustup
+	export CARGO_HOME=/home/aur/.cargo
+	mkdir -p "${CARGO_HOME}" || return 1
+	wget --quiet --https-only \
+		https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init \
+		--output-document="${CARGO_HOME}/rustup-init" || return 1
+	chmod 0755 "${CARGO_HOME}/rustup-init" || return 1
+	if ! "${CARGO_HOME}/rustup-init" -y --no-modify-path --profile minimal \
+		--target i686-unknown-linux-gnu; then
+		rm -f "${CARGO_HOME}/rustup-init"
+		return 1
+	fi
+	rm -f "${CARGO_HOME}/rustup-init"
+	export RUSTUP_TOOLCHAIN=stable
+	export PATH="${CARGO_HOME}/bin:${PATH}"
+
 	echo "Checking if packages are present in the AUR, please wait..."
 	for p in ${aur_pkgs}; do
 		if ! paru --clonedir /home/aur -a -G "${p}" &>/dev/null; then
@@ -107,6 +123,11 @@ build_wine_tkg () {
 	cp /home/aur/.config/frogminer/wine-tkg-userpatches/*.my* wine-tkg-userpatches/ || return 1
 
 	makepkg --noconfirm --syncdeps --rmdeps --install
+}
+
+build_local_openal () {
+	cd /home/aur/lib32-openal || return 1
+	makepkg --noconfirm --syncdeps --install
 }
 
 generate_pkg_licenses_file () {
@@ -275,10 +296,24 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches
+	mkdir -p "${bootstrap}"/home/aur/lib32-openal
 	if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
 		! cp "${script_dir}"/wine-tkg-userpatches/*.my* "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
+		! cp "${script_dir}"/wine-tkg-deps/lib32-openal/PKGBUILD "${bootstrap}"/home/aur/lib32-openal/ ||
 		! run_in_chroot chown -R aur:aur /home/aur/.config/frogminer; then
 		echo "Failed to configure Wine TKG build"
+		unmount_chroot
+		exit 1
+	fi
+	if ! run_in_chroot chown -R aur:aur /home/aur/lib32-openal; then
+		echo "Failed to configure the local 32-bit OpenAL build"
+		unmount_chroot
+		exit 1
+	fi
+
+	export -f build_local_openal
+	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_local_openal; then
+		echo "Failed to build the local 32-bit OpenAL package"
 		unmount_chroot
 		exit 1
 	fi
@@ -289,7 +324,11 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	export aur_pkgs
 
 	export -f install_aur_packages
-	CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c install_aur_packages
+	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c install_aur_packages; then
+		echo "Failed to install AUR dependencies"
+		unmount_chroot
+		exit 1
+	fi
 
 	export -f build_wine_tkg
 	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_wine_tkg; then
