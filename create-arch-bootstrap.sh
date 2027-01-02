@@ -76,6 +76,9 @@ install_packages () {
 install_aur_packages () {
 	cd /home/aur
 
+	local aalib_pkgbuild=/home/aur/lib32-aalib/PKGBUILD
+	local gpm_compat='sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" src/aacurkbd.c'
+
 	export RUSTUP_HOME=/home/aur/.rustup
 	export CARGO_HOME=/home/aur/.cargo
 	mkdir -p "${CARGO_HOME}" || return 1
@@ -101,6 +104,19 @@ install_aur_packages () {
 		fi
 	done
 
+	if [[ ! -f "${aalib_pkgbuild}" ]]; then
+		echo "The AUR lib32-aalib package was not cloned"
+		return 1
+	fi
+	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
+		sed -i '/^[[:space:]]*autoreconf -fi[[:space:]]*$/i\  sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" src/aacurkbd.c' \
+			"${aalib_pkgbuild}" || return 1
+	fi
+	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
+		echo "Could not apply the GPM compatibility fix to lib32-aalib"
+		return 1
+	fi
+
 	if [ -n "${bad_aur_pkglist}" ]; then
 		echo ${bad_aur_pkglist} > /home/aur/bad_aur_pkglist.txt
 	fi
@@ -125,13 +141,9 @@ build_wine_tkg () {
 	makepkg --noconfirm --syncdeps --rmdeps --install
 }
 
-build_local_multilib_deps () {
-	local package
-
-	for package in lib32-openal lib32-aalib; do
-		cd "/home/aur/${package}" || return 1
-		makepkg --noconfirm --syncdeps --install || return 1
-	done
+build_local_openal () {
+	cd /home/aur/lib32-openal || return 1
+	makepkg --noconfirm --syncdeps --install
 }
 
 generate_pkg_licenses_file () {
@@ -301,25 +313,23 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches
 	mkdir -p "${bootstrap}"/home/aur/lib32-openal
-	mkdir -p "${bootstrap}"/home/aur/lib32-aalib
 	if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
 		! cp "${script_dir}"/wine-tkg-userpatches/*.my* "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-openal/PKGBUILD "${bootstrap}"/home/aur/lib32-openal/ ||
-		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/PKGBUILD "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! run_in_chroot chown -R aur:aur /home/aur/.config/frogminer; then
 		echo "Failed to configure Wine TKG build"
 		unmount_chroot
 		exit 1
 	fi
-	if ! run_in_chroot chown -R aur:aur /home/aur/lib32-openal /home/aur/lib32-aalib; then
+	if ! run_in_chroot chown -R aur:aur /home/aur/lib32-openal; then
 		echo "Failed to configure local 32-bit multimedia dependencies"
 		unmount_chroot
 		exit 1
 	fi
 
-	export -f build_local_multilib_deps
-	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_local_multilib_deps; then
-		echo "Failed to build local 32-bit multimedia dependencies"
+	export -f build_local_openal
+	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_local_openal; then
+		echo "Failed to build local 32-bit OpenAL"
 		unmount_chroot
 		exit 1
 	fi
