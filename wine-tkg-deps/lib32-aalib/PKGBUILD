@@ -4,7 +4,7 @@
 _pkgname=aalib
 pkgname=lib32-${_pkgname}
 pkgver=1.4rc5
-pkgrel=5
+pkgrel=6
 pkgdesc="A portable ASCII art graphic library (32 bit)"
 arch=('x86_64')
 url="http://aa-project.sourceforge.net/aalib/"
@@ -27,6 +27,16 @@ prepare() {
 	sed -i 's/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/' src/aacurkbd.c
 	if grep -Fq 'Gpm_Wgetch(stdscr)' src/aacurkbd.c; then
 		echo "Failed to update the Gpm_Wgetch call"
+		return 1
+	fi
+
+	if ! grep -Fq 'main(){return(0);}' configure; then
+		echo "Expected obsolete implicit-int compiler test was not found in configure"
+		return 1
+	fi
+	sed -i 's/main(){return(0);}/int main(void){return(0);}/' configure
+	if grep -Fq 'main(){return(0);}' configure; then
+		echo "Failed to update the configure compiler test"
 		return 1
 	fi
 }
