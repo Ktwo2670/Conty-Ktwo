@@ -316,6 +316,7 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 		! cp "${script_dir}"/wine-tkg-userpatches/*.my* "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/PKGBUILD "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aclocal-fixes.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
+		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aalinuxkbd-gcc-fixes.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-openal/PKGBUILD "${bootstrap}"/home/aur/lib32-openal/ ||
 		! run_in_chroot chown -R aur:aur /home/aur/.config/frogminer; then
 		echo "Failed to configure Wine TKG build"
