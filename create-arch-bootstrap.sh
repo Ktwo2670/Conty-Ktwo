@@ -76,8 +76,8 @@ install_packages () {
 install_aur_packages () {
 	cd /home/aur
 
-	local aalib_pkgbuild=/home/aur/lib32-aalib/PKGBUILD
-	local gpm_compat='local aalib_src=$(find "${srcdir}" -type f -name aacurkbd.c -print -quit) && [[ -n "${aalib_src}" ]] && sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${aalib_src}" && ! grep -Fq "Gpm_Wgetch(stdscr)" "${aalib_src}" || return 1'
+	local good_aur_gpm_pkglist=""
+	local gpm_aur_target="aur/lib32-gpm"
 
 	export RUSTUP_HOME=/home/aur/.rustup
 	export CARGO_HOME=/home/aur/.cargo
@@ -99,21 +99,15 @@ install_aur_packages () {
 	for p in ${aur_pkgs}; do
 		if ! paru --clonedir /home/aur -a -G "${p}" &>/dev/null; then
 			bad_aur_pkglist="${bad_aur_pkglist} ${p}"
+		elif [[ "${p}" == "${gpm_aur_target}" ]]; then
+			good_aur_gpm_pkglist="${good_aur_gpm_pkglist} ${p}"
 		else
 			good_aur_pkglist="${good_aur_pkglist} ${p}"
 		fi
 	done
 
-	if [[ ! -f "${aalib_pkgbuild}" ]]; then
-		echo "The AUR lib32-aalib package was not cloned"
-		return 1
-	fi
-	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
-		sed -i '/^[[:space:]]*build[[:space:]]*()[[:space:]]*{[[:space:]]*$/a\  local aalib_src=$(find "${srcdir}" -type f -name aacurkbd.c -print -quit) \&\& [[ -n "${aalib_src}" ]] \&\& sed -i "s/Gpm_Wgetch(stdscr)/Gpm_Wgetch()/" "${aalib_src}" \&\& ! grep -Fq "Gpm_Wgetch(stdscr)" "${aalib_src}" || return 1' \
-			"${aalib_pkgbuild}" || return 1
-	fi
-	if ! grep -Fq "${gpm_compat}" "${aalib_pkgbuild}"; then
-		echo "Could not apply the GPM compatibility fix to lib32-aalib"
+	if [[ -z "${good_aur_gpm_pkglist}" ]]; then
+		echo "The AUR lib32-gpm package is required to build local lib32-aalib"
 		return 1
 	fi
 
@@ -121,15 +115,18 @@ install_aur_packages () {
 		echo ${bad_aur_pkglist} > /home/aur/bad_aur_pkglist.txt
 	fi
 
-	for i in {1..10}; do
-		if paru --noconfirm --sync --removemake --skipreview --useask --clonedir /home/aur --builddir /home/aur -a ${good_aur_pkglist}; then
-			break
-		fi
-	done
+	paru --noconfirm --sync --removemake --skipreview --useask --clonedir /home/aur --builddir /home/aur -a ${good_aur_gpm_pkglist} || return 1
+
+	cd /home/aur/lib32-aalib || return 1
+	makepkg --noconfirm --syncdeps --install || return 1
+	cd /home/aur || return 1
+
+	paru --noconfirm --sync --removemake --skipreview --useask --clonedir /home/aur --builddir /home/aur -a ${good_aur_pkglist} || return 1
 }
 
 build_wine_tkg () {
 	local tkg_dir=/home/aur/wine-tkg
+	local pkgdest=/home/aur/wine-packages
 
 	git init "${tkg_dir}" || return 1
 	git -C "${tkg_dir}" remote add origin https://github.com/Frogging-Family/wine-tkg-git.git || return 1
@@ -138,7 +135,8 @@ build_wine_tkg () {
 	cd "${tkg_dir}"/wine-tkg-git || return 1
 	cp /home/aur/.config/frogminer/wine-tkg-userpatches/*.my* wine-tkg-userpatches/ || return 1
 
-	makepkg --noconfirm --syncdeps --rmdeps --install
+	mkdir -p "${pkgdest}" || return 1
+	PKGDEST="${pkgdest}" makepkg --noconfirm --syncdeps --rmdeps --install
 }
 
 build_local_openal () {
@@ -313,8 +311,11 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer
 	mkdir -p "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches
 	mkdir -p "${bootstrap}"/home/aur/lib32-openal
+	mkdir -p "${bootstrap}"/home/aur/lib32-aalib
 	if ! cp "${script_dir}"/wine-tkg.cfg "${bootstrap}"/home/aur/.config/frogminer/wine-tkg.cfg ||
 		! cp "${script_dir}"/wine-tkg-userpatches/*.my* "${bootstrap}"/home/aur/.config/frogminer/wine-tkg-userpatches/ ||
+		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/PKGBUILD "${bootstrap}"/home/aur/lib32-aalib/ ||
+		! cp "${script_dir}"/wine-tkg-deps/lib32-aalib/aclocal-fixes.patch "${bootstrap}"/home/aur/lib32-aalib/ ||
 		! cp "${script_dir}"/wine-tkg-deps/lib32-openal/PKGBUILD "${bootstrap}"/home/aur/lib32-openal/ ||
 		! run_in_chroot chown -R aur:aur /home/aur/.config/frogminer; then
 		echo "Failed to configure Wine TKG build"
@@ -323,6 +324,11 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 	fi
 	if ! run_in_chroot chown -R aur:aur /home/aur/lib32-openal; then
 		echo "Failed to configure local 32-bit multimedia dependencies"
+		unmount_chroot
+		exit 1
+	fi
+	if ! run_in_chroot chown -R aur:aur /home/aur/lib32-aalib; then
+		echo "Failed to configure local 32-bit AALib"
 		unmount_chroot
 		exit 1
 	fi
@@ -346,9 +352,43 @@ if [ "${#AUR_PACKAGES[@]}" -ne 0 ]; then
 		exit 1
 	fi
 
+	required_wine32_deps=(
+		lib32-aalib lib32-openal lib32-gstreamer
+		lib32-gst-plugins-base-libs lib32-gst-plugins-good
+	)
+	missing_wine32_deps=()
+	for p in "${required_wine32_deps[@]}"; do
+		if ! run_in_chroot pacman -T "${p}" >/dev/null 2>&1; then
+			missing_wine32_deps+=("${p}")
+		fi
+	done
+	if [ "${#missing_wine32_deps[@]}" -gt 0 ]; then
+		echo "Required Arch multilib Wine dependencies are missing: ${missing_wine32_deps[*]}"
+		unmount_chroot
+		exit 1
+	fi
+
 	export -f build_wine_tkg
 	if ! CHROOT_AUR=1 HOME=/home/aur run_in_chroot bash -c build_wine_tkg; then
 		echo "Wine TKG build or installation failed"
+		unmount_chroot
+		exit 1
+	fi
+
+	wine_package_dir="${script_dir}/wine-packages"
+	mapfile -t wine_packages < <(find "${bootstrap}"/home/aur/wine-packages -maxdepth 1 -type f -name '*.pkg.tar.zst' -print)
+	if [ "${#wine_packages[@]}" -ne 1 ]; then
+		echo "Expected one installable Wine Arch package, found ${#wine_packages[@]}"
+		unmount_chroot
+		exit 1
+	fi
+	if ! mkdir -p "${wine_package_dir}"; then
+		echo "Failed to create the Wine package export directory"
+		unmount_chroot
+		exit 1
+	fi
+	if ! cp -f "${wine_packages[0]}" "${wine_package_dir}/"; then
+		echo "Failed to export the installable Wine Arch package"
 		unmount_chroot
 		exit 1
 	fi

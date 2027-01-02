@@ -110,7 +110,7 @@ AUR_PACKAGES=(
     gtk2-ng-git onlyoffice-bin
     lib32-gtk2 lib32-gettext lib32-libpcap-git
     lib32-giflib lib32-mpg123 lib32-v4l-utils
-    lib32-libxslt lib32-aalib lib32-gst-plugins-base-libs lib32-gst-plugins-good lib32-sdl2
+    lib32-libxslt lib32-gpm lib32-gst-plugins-base-libs lib32-gst-plugins-good lib32-sdl2
 )
 
 # ALHP is a repository containing packages from the official Arch Linux
