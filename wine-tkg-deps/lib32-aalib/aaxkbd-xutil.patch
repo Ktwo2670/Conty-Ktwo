@@ -1,0 +1,10 @@
+--- a/src/aaxkbd.c
++++ b/src/aaxkbd.c
+@@ -8,6 +8,7 @@
+ #ifdef X11_KBDDRIVER
+ #include <X11/Xlib.h>
+ #include <X11/keysymdef.h>
+ #include <X11/keysym.h>
++#include <X11/Xutil.h>
+ #include "aalib.h"
+ #include "aaint.h"
